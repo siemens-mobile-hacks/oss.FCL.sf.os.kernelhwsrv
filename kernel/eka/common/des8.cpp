@@ -978,7 +978,7 @@ Data can, subsequently, be assigned into it using the assignment operators.
 */
 	{
 	__ASSERT_ALWAYS(aMaxLength>=0,Panic(ETDes8MaxLengthNegative));
-	return new(STD_CLASS::Alloc(_FOFF(HBufC8,iBuf[aMaxLength]))) HBufC8(0);
+	return new(STD_CLASS::Alloc(_FOFF(HBufC8,iBuf)+aMaxLength*sizeof(TText8))) HBufC8(0);
 	}
 
 EXPORT_C HBufC8 *HBufC8::NewL(TInt aMaxLength)
@@ -1057,7 +1057,7 @@ Data can, subsequently, be assigned into it using the assignment operators.
 */
 	{
 	__ASSERT_ALWAYS(aMaxLength>=0,Panic(ETDes8MaxLengthNegative));
-	return new(STD_CLASS::Alloc(_FOFF(HBufC8,iBuf[aMaxLength]))) HBufC8(aMaxLength);
+	return new(STD_CLASS::Alloc(_FOFF(HBufC8,iBuf)+aMaxLength*sizeof(TText8))) HBufC8(aMaxLength);
 	}
 
 EXPORT_C HBufC8 *HBufC8::NewMaxL(TInt aMaxLength)
@@ -2638,7 +2638,7 @@ lower case.
 	DoAppendNum(aVal, aRadix, 'a', aWidth);
 	}
 
-#if (!defined(__DES8_MACHINE_CODED__) && !defined(__KERNEL_MODE__))
+#if (!defined(__DES8_MACHINE_CODED__) || defined(__GCCE__)) && !defined(__KERNEL_MODE__)
 EXPORT_C TPtr8 TDes8::LeftTPtr(TInt aLength) const
 /**
 Extracts the leftmost part of the data. 

@@ -44,11 +44,15 @@ GLDEF_C TInt _E32Dll_Body(TInt aReason)
 	return 0;
 	}
 
-#elif defined(__ARMCC__)
+#elif defined(__ARMCC__) || defined(__GCCE__)
 
 void __DLL_Export_Table__(void);
 void __cpp_initialize__aeabi_(void);
+#ifdef __GCCE__
+__attribute__((weak)) void run_static_dtors(void);
+#else
 __weak void run_static_dtors(void);
+#endif
 
 GLDEF_C TInt _E32Dll_Body(TInt aReason)
 	{

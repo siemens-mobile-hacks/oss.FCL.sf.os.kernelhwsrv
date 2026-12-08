@@ -431,7 +431,9 @@ __NAKED__ EXPORT_C void TDes8::Copy(const TDesC8& /*aDes*/)
 	asm("b memmove ");
 	}
 
-#ifndef __KERNEL_MODE__
+// Not for GCC: it copies the result address of a function that returns a class in memory into a free
+// register even in a naked function, which overwrites an argument; des8.cpp has these in C++.
+#if !defined(__KERNEL_MODE__) && !defined(__GCCE__)
 __NAKED__ EXPORT_C TPtr8 TDes8::LeftTPtr(TInt /*aLength*/) const
 //
 // Extract the left portion of the descriptor.

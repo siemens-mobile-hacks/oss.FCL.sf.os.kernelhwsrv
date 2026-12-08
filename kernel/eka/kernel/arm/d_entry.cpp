@@ -83,7 +83,8 @@ extern TInt InitArrayBase[] asm("SHT$$INIT_ARRAY$$Base");
 extern TInt InitArrayLimit[] asm("SHT$$INIT_ARRAY$$Limit");
 
 // Static destructors are not recorded: they do not run when a device driver is unloaded
-void* __dso_handle = 0;
+// __aeabi_atexit only takes the address of __dso_handle, so it is a label as in the RVCT branch
+asm(".global __dso_handle\n__dso_handle:");
 int __aeabi_atexit(void* /*aObject*/, void (* /*aDestructor*/)(void*), void* /*aHandle*/)
 	{
 	return 0;

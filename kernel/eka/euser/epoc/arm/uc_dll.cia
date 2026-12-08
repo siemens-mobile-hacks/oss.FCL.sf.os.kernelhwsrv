@@ -74,5 +74,20 @@ __NAKED__ TInt _E32Dll(TInt /*aReason*/)
 #endif
 #endif
 	}
+
+#if defined(__GCCE__) && defined(__SUPPORT_CPP_EXCEPTIONS__) && defined(__LEAVE_EQUALS_THROW__)
+/* The GCCE form of the descriptor above, from the symbols the BPABI linker script armsymbian.x provides */
+asm(".pushsection .rodata.Symbian_CPP_Exception_Descriptor, \"a\" \n"
+	".balign 4 \n"
+	".hidden \"Symbian$$CPP$$Exception$$Descriptor\" \n"
+	"\"Symbian$$CPP$$Exception$$Descriptor\": \n"
+	".word \".ARM.exidx$$Base\" \n"			/* index table base */
+	".word \".ARM.exidx$$Limit\" \n"			/* index table limit */
+	".word \"Image$$ER_RO$$Base\" + 1 \n"		/* RO segment base + mark as ehabi v2 */
+	".word \"Image$$ER_RO$$Limit\" \n"		/* RO segment limit */
+	".word 0 \n"								/* reserved for future use */
+	".popsection \n");
+#endif
+
 }
 

@@ -70,11 +70,15 @@ void RunThread(TBool aNotFirst, SThreadCreateInfo& aInfo)
 	}
 }
 
-#elif defined(__ARMCC__)
+#elif defined(__ARMCC__) || defined(__GCCE__)
 
 TInt CallThrdProcEntry(TInt (*aFn)(void*), void* aPtr, TInt aNotFirst);
 
+#ifdef __GCCE__
+__attribute__((weak)) void run_static_dtors(void);
+#else
 __weak void run_static_dtors(void);
+#endif
 
 void globalDestructorFunc()
 	{

@@ -1,0 +1,26 @@
+// Copyright (c) 2026 siepatchdb@c.j.r
+// This component and the accompanying materials are made available
+// under the terms of the License "Eclipse Public License v1.0"
+// which accompanies this distribution, and is available
+// at the URL "http://www.eclipse.org/legal/epl-v10.html".
+//
+// Description:
+// The run-time support DLL of GCCE user-side binaries: the C++ exception handling and run-time type
+// information of libsupc++, shared by every binary of a process.
+//
+
+target			drtaeabi.dll
+targettype		dll
+always_build_as_arm
+
+source			drtaeabi.cpp
+
+OS_LAYER_SYSTEMINCLUDE_SYMBIAN
+
+library			scppnwdl.lib euser.lib
+deffile			../eabi/drtaeabi_gcce.def
+
+capability		all
+vendorid		0x70000001
+UNPAGED
+SMPSAFE

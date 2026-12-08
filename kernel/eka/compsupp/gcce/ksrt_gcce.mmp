@@ -1,4 +1,4 @@
-// Copyright (c) 2026 the simba project.
+// Copyright (c) 2026 siepatchdb@c.j.r
 // This component and the accompanying materials are made available
 // under the terms of the License "Eclipse Public License v1.0"
 // which accompanies this distribution, and is available

@@ -1273,7 +1273,7 @@ The function leaves, if creation of the descriptor fails.
 	return(pH);
 	}
 
-#if !defined(__DES16_MACHINE_CODED__)
+#if !defined(__DES16_MACHINE_CODED__) || defined(__GCCE__)
 
 EXPORT_C TPtrC16 TDesC16::Left(TInt aLength) const
 /**
@@ -1373,7 +1373,7 @@ The portion is identified by its starting position and by its length.
     return(TPtrC16(Ptr()+aPos,aLength));
 	}
 
-#endif  // !defined(__DES16_MACHINE_CODED__)
+#endif  // !defined(__DES16_MACHINE_CODED__) || defined(__GCCE__)
 
 
 /**
@@ -2012,7 +2012,7 @@ Data can, subsequently, be assigned into it using the assignment operators.
 */
 	{
 	__ASSERT_ALWAYS(aMaxLength>=0,Panic(ETDes16MaxLengthNegative));
-	return new(STD_CLASS::Alloc(_FOFF(HBufC16,iBuf[aMaxLength]))) HBufC16(0);
+	return new(STD_CLASS::Alloc(_FOFF(HBufC16,iBuf)+aMaxLength*sizeof(TText16))) HBufC16(0);
 	}
 
 EXPORT_C HBufC16 *HBufC16::NewL(TInt aMaxLength)
@@ -2091,7 +2091,7 @@ Data can, subsequently, be assigned into it using the assignment operators.
 */
 	{
 	__ASSERT_ALWAYS(aMaxLength>=0,Panic(ETDes16MaxLengthNegative));
-	return new(STD_CLASS::Alloc(_FOFF(HBufC16,iBuf[aMaxLength]))) HBufC16(aMaxLength);
+	return new(STD_CLASS::Alloc(_FOFF(HBufC16,iBuf)+aMaxLength*sizeof(TText16))) HBufC16(aMaxLength);
 	}
 
 EXPORT_C HBufC16 *HBufC16::NewMaxL(TInt aMaxLength)
@@ -3549,7 +3549,7 @@ lower case.
 		}
 	}
 
-#ifndef __DES16_MACHINE_CODED__
+#if !defined(__DES16_MACHINE_CODED__) || defined(__GCCE__)
 EXPORT_C TPtr16 TDes16::LeftTPtr(TInt aLength) const
 /**
 Extracts the leftmost part of the data. 

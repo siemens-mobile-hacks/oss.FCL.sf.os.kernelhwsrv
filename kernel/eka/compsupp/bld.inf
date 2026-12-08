@@ -29,6 +29,9 @@ compsupp.iby        /epoc32/rom/include/
 PRJ_MMPFILES
 #if defined(GCCE)
     gcce/ksrt_gcce.mmp
+    symcpp/scppnwdl_lib.mmp
+    gcce/drtaeabi.mmp
+    symcpp/scppnwdl.mmp
 #endif
 
 #if !defined(GCCXML) && !defined(GCCE)

@@ -136,6 +136,7 @@
 // CIA symbol macros for Gcc98r2
 #if defined(__GCC32__)
 #define CSM_ZN1K8MsgInfoE " _1K.MsgInfo"
+#define CSM_ZN14DBTraceFilter25CheckEm " Check__14DBTraceFilter2Ul"
 #define CSM_ZN14NFastSemaphore6SignalEv " Signal__14NFastSemaphore"
 #define CSM_ZN4Kern4ExitEi " Exit__4Kerni"
 #define CSM_ZN5NKern4ExitEv " Exit__5NKern"
@@ -247,6 +248,7 @@
 #elif defined(__ARMCC__)
 // CIA symbol macros for RVCT
 #define CSM_ZN1K8MsgInfoE " __cpp(&K::MsgInfo)"
+#define CSM_ZN14DBTraceFilter25CheckEm " __cpp(DBTraceFilter2::Check)"
 #define CSM_ZN14NFastSemaphore6SignalEv " __cpp(NFastSemaphore::Signal)"
 #define CSM_ZN4Kern4ExitEi " __cpp(Kern::Exit)"
 #define CSM_ZN5NKern4ExitEv " __cpp(NKern::Exit)"
@@ -357,7 +359,8 @@
 #define CSM_ZN9RMessageK8CloseRefEv "__cpp(RMessageK::CloseRef)"
 #else
 // CIA symbol macros for EABI assemblers
-#define CSM_ZN1K8MsgInfoE " _ZN1K9MsgInfoE"
+#define CSM_ZN1K8MsgInfoE " _ZN1K7MsgInfoE"
+#define CSM_ZN14DBTraceFilter25CheckEm " _ZN14DBTraceFilter25CheckEm"
 #define CSM_ZN14NFastSemaphore6SignalEv " _ZN14NFastSemaphore6SignalEv"
 #define CSM_ZN4Kern4ExitEi " _ZN4Kern4ExitEi"
 #define CSM_ZN5NKern4ExitEv " _ZN5NKern4ExitEv"
@@ -598,6 +601,11 @@
 #define KMEMMOVEHOOK         asm(".global __rt_memmove "); asm("__rt_memmove: ");\
                              asm(".global __rt_memmove_w "); asm("__rt_memmove_w: ");
 #endif
+#elif defined(__GCCE__)
+// elf2e32 exports only symbols typed as functions
+#define KMEMMOVEHOOK	asm(".global __aeabi_memmove8 ");  asm(".type __aeabi_memmove8, %function ");  asm("__aeabi_memmove8: ");\
+				asm(".global __aeabi_memmove4 ");  asm(".type __aeabi_memmove4, %function ");  asm("__aeabi_memmove4: ");\
+				asm(".global __aeabi_memmove ");  asm(".type __aeabi_memmove, %function ");  asm("__aeabi_memmove: ");
 #else
 #define KMEMMOVEHOOK
 #endif
@@ -616,6 +624,11 @@
 #define KMEMCPYHOOK             asm(".global __rt_memcpy ");asm("__rt_memcpy: ");\
                                 asm(".global __rt_memcpy_w ");asm("__rt_memcpy_w: ");
 #endif
+#elif defined(__GCCE__)
+// elf2e32 exports only symbols typed as functions
+#define KMEMCPYHOOK	asm(".global __aeabi_memcpy8 ");  asm(".type __aeabi_memcpy8, %function ");  asm("__aeabi_memcpy8: ");\
+				asm(".global __aeabi_memcpy4 ");  asm(".type __aeabi_memcpy4, %function ");  asm("__aeabi_memcpy4: ");\
+				asm(".global __aeabi_memcpy ");  asm(".type __aeabi_memcpy, %function ");  asm("__aeabi_memcpy: ");
 #else
 #define KMEMCPYHOOK
 #endif
@@ -633,6 +646,11 @@
 #define KMEMCLRHOOK             asm(".global __rt_memclr ");asm("__rt_memclr: ");\
                                 asm(".global __rt_memclr_w ");asm("__rt_memclr_w: ");
 #endif
+#elif defined(__GCCE__)
+// elf2e32 exports only symbols typed as functions
+#define KMEMCLRHOOK	asm(".global __aeabi_memclr8 ");  asm(".type __aeabi_memclr8, %function ");  asm("__aeabi_memclr8: ");\
+				asm(".global __aeabi_memclr4 ");  asm(".type __aeabi_memclr4, %function ");  asm("__aeabi_memclr4: ");\
+				asm(".global __aeabi_memclr ");  asm(".type __aeabi_memclr, %function ");  asm("__aeabi_memclr: ");
 #else
 #define KMEMCLRHOOK
 #endif

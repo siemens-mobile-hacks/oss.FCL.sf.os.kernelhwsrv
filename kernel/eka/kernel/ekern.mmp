@@ -94,6 +94,8 @@ source					armcchlp.cpp
 #ifndef SBSV2
 source					armcchlp.cia
 #endif
+#elif defined(GCCE)
+source					armcchlp.cpp gccehlp.cpp gccehlp.cia
 #endif
 
 #if defined(REPLACE_GENERIC_UTILS)

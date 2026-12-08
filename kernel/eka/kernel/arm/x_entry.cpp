@@ -66,6 +66,37 @@ GLDEF_C TInt _E32Dll_Body(TInt aReason)
 	return KernelModuleEntry(aReason);
 	}
 
+#elif defined(__GCCE__)
+
+typedef void (*TStaticConstructor)();
+// The BPABI linker marks the static constructor table with the symbols the RVCT linker defines. With the
+// BPABI R_ARM_TARGET1 relocation as REL32, each entry is the offset of its constructor from the entry.
+extern TInt InitArrayBase[] asm("SHT$$INIT_ARRAY$$Base");
+extern TInt InitArrayLimit[] asm("SHT$$INIT_ARRAY$$Limit");
+
+// An extension is never unloaded: registering a destructor does nothing
+void* __dso_handle = 0;
+int __aeabi_atexit(void* /*aObject*/, void (* /*aDestructor*/)(void*), void* /*aHandle*/)
+	{
+	return 0;
+	}
+
+static void RunStaticConstructors()
+	{
+	for (TInt* entry = InitArrayBase; entry < InitArrayLimit; ++entry)
+		((TStaticConstructor)((TLinAddr)entry + *entry))();
+	}
+
+GLDEF_C TInt _E32Dll_Body(TInt aReason)
+//
+// Call extension global constructors
+//
+	{
+	if (aReason==KModuleEntryReasonExtensionInit1)
+		RunStaticConstructors();
+	return KernelModuleEntry(aReason);
+	}
+
 #else
 #error not supported
 #endif

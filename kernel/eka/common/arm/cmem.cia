@@ -190,6 +190,12 @@ extern "C" EXPORT_C __NAKED__ TAny* memset(TAny* /*aTrg*/, TInt /*aValue*/, unsi
 	asm("__aeabi_memset4: 		 ");
 	asm(".global __aeabi_memset  ");
 	asm("__aeabi_memset: 		 ");
+#ifdef __GCCE__
+	// elf2e32 exports only symbols typed as functions
+	asm(".type __aeabi_memset8, %function ");
+	asm(".type __aeabi_memset4, %function ");
+	asm(".type __aeabi_memset, %function ");
+#endif
     asm("   and      r2, r2, #255");
 	asm("	b		 fill		 ");
 #endif

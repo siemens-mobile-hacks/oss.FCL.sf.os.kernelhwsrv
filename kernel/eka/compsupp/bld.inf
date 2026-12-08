@@ -27,6 +27,9 @@ symcpp/symcpp.h     SYMBIAN_OS_LAYER_PUBLIC_EXPORT_PATH(symcpp.h)
 compsupp.iby        /epoc32/rom/include/
 
 PRJ_MMPFILES
+#if defined(GCCE)
+    gcce/ksrt_gcce.mmp
+#endif
 
 #if !defined(GCCXML) && !defined(GCCE)
 

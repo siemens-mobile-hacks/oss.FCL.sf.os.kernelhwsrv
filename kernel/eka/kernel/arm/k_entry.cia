@@ -118,6 +118,51 @@ GLDEF_C void _E32Startup_Body(TLinAddr aRomHeader, TLinAddr aSuperPage)
 
 	KernelMain();
 	}
+#elif defined(__GCCE__)
+typedef void (*TStaticConstructor)();
+// The BPABI linker marks the static constructor table with the symbols the RVCT linker defines. With the
+// BPABI R_ARM_TARGET1 relocation as REL32, each entry is the offset of its constructor from the entry.
+extern TInt InitArrayBase[] asm("SHT$$INIT_ARRAY$$Base");
+extern TInt InitArrayLimit[] asm("SHT$$INIT_ARRAY$$Limit");
+
+// The kernel never destroys its static objects: registering a destructor does nothing
+void* __dso_handle = 0;
+int __aeabi_atexit(void* /*aObject*/, void (* /*aDestructor*/)(void*), void* /*aHandle*/)
+	{
+	return 0;
+	}
+
+void _E32Startup_Body(TLinAddr aRomHeader, TLinAddr aSuperPage);
+
+__NAKED__ void _E32Startup(TLinAddr /*aRomHeader*/, TLinAddr /*aSuperPage*/)
+	{
+	EKA2_ENTRY_POINT_VERSION_IDENTIFIER;	// DUMMY INSTRUCTION TO INDICATE EKA2 ENTRY POINT
+	asm("b		1f ");
+	asm(".word	0 ");			// padding
+
+	asm(".word	0 ");			// loader will replace with code seg unique ID
+								// for RAM-loaded code segment
+								// MUST BE AT OFFSET 12 FROM ENTRY POINT
+	asm("1:		");
+#ifdef	__CPU_HAS_CP15_THREAD_ID_REG
+	asm("mov	r12, #0 ");
+	SET_RWNO_TID(,r12);			// initialise SubScheduler() pointer to 0
+	SET_RWRO_TID(,r12);
+	SET_RWRW_TID(,r12);
+#endif
+	asm("b		_E32Startup_Body ");
+	}
+
+GLDEF_C void _E32Startup_Body(TLinAddr aRomHeader, TLinAddr aSuperPage)
+	{
+	PP::InitSuperPageFromRom(aRomHeader, aSuperPage);
+
+	// Initialise static data: EABI static constructors are listed in .init_array
+	for (TInt* entry = InitArrayBase; entry < InitArrayLimit; ++entry)
+		((TStaticConstructor)((TLinAddr)entry + *entry))();
+
+	KernelMain();
+	}
 #else
 #error Not supported
 #endif

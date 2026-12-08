@@ -1,0 +1,217 @@
+// Copyright (c) 2026 the simba project.
+// This component and the accompanying materials are made available
+// under the terms of the License "Eclipse Public License v1.0"
+// which accompanies this distribution, and is available
+// at the URL "http://www.eclipse.org/legal/epl-v10.html".
+//
+// Description:
+// e32\common\arm\gccehlp.cia
+// The integer helper functions of the Run-time ABI for the ARM Architecture that the frozen kernel ABI exports.
+// libgcc implements them with hidden visibility, so they cannot be exported from the libgcc members. The 32-bit
+// division is here as well: libgcc keeps __aeabi_uidivmod and __aeabi_idivmod in the members of its division.
+//
+
+#include "../common.h"
+
+extern "C" {
+
+void __aeabi_idiv0();
+void __aeabi_ldiv0();
+void __divmoddi4();
+void __udivmoddi4();
+
+// long long __aeabi_lmul(long long, long long)
+EXPORT_C __NAKED__ void __aeabi_lmul()
+	{
+	asm("mul	r3, r0, r3 ");				// low(a) * high(b)
+	asm("mla	r1, r2, r1, r3 ");			// + high(a) * low(b)
+	asm("umull	r12, r3, r0, r2 ");			// low(a) * low(b)
+	asm("add	r1, r1, r3 ");
+	asm("mov	r0, r12 ");
+	__JUMP(,lr);
+	}
+
+// long long __aeabi_llsl(long long, int)
+EXPORT_C __NAKED__ void __aeabi_llsl()
+	{
+	asm("subs	r3, r2, #32 ");
+	asm("movpl	r1, r0, lsl r3 ");
+	asm("movpl	r0, #0 ");
+	__JUMP(pl,lr);
+	asm("rsb	r3, r2, #32 ");
+	asm("mov	r1, r1, lsl r2 ");
+	asm("orr	r1, r1, r0, lsr r3 ");
+	asm("mov	r0, r0, lsl r2 ");
+	__JUMP(,lr);
+	}
+
+// long long __aeabi_llsr(long long, int)
+EXPORT_C __NAKED__ void __aeabi_llsr()
+	{
+	asm("subs	r3, r2, #32 ");
+	asm("movpl	r0, r1, lsr r3 ");
+	asm("movpl	r1, #0 ");
+	__JUMP(pl,lr);
+	asm("rsb	r3, r2, #32 ");
+	asm("mov	r0, r0, lsr r2 ");
+	asm("orr	r0, r0, r1, lsl r3 ");
+	asm("mov	r1, r1, lsr r2 ");
+	__JUMP(,lr);
+	}
+
+// long long __aeabi_lasr(long long, int)
+EXPORT_C __NAKED__ void __aeabi_lasr()
+	{
+	asm("subs	r3, r2, #32 ");
+	asm("movpl	r0, r1, asr r3 ");
+	asm("movpl	r1, r1, asr #31 ");
+	__JUMP(pl,lr);
+	asm("rsb	r3, r2, #32 ");
+	asm("mov	r0, r0, lsr r2 ");
+	asm("orr	r0, r0, r1, lsl r3 ");
+	asm("mov	r1, r1, asr r2 ");
+	__JUMP(,lr);
+	}
+
+// int __aeabi_lcmp(long long, long long): negative, zero or positive
+EXPORT_C __NAKED__ void __aeabi_lcmp()
+	{
+	asm("cmp	r1, r3 ");
+	asm("mvnlt	r0, #0 ");
+	asm("movgt	r0, #1 ");
+	__JUMP(ne,lr);
+	asm("cmp	r0, r2 ");
+	asm("mvnlo	r0, #0 ");
+	asm("movhi	r0, #1 ");
+	asm("moveq	r0, #0 ");
+	__JUMP(,lr);
+	}
+
+// int __aeabi_ulcmp(unsigned long long, unsigned long long): negative, zero or positive
+EXPORT_C __NAKED__ void __aeabi_ulcmp()
+	{
+	asm("cmp	r1, r3 ");
+	asm("mvnlo	r0, #0 ");
+	asm("movhi	r0, #1 ");
+	__JUMP(ne,lr);
+	asm("cmp	r0, r2 ");
+	asm("mvnlo	r0, #0 ");
+	asm("movhi	r0, #1 ");
+	asm("moveq	r0, #0 ");
+	__JUMP(,lr);
+	}
+
+// Quotient in r0, remainder in r1; division by zero gives the largest quotient
+EXPORT_C __NAKED__ void __aeabi_uidivmod()
+	{
+	asm("cmp	r1, #0 ");
+	asm("bne	1f ");
+	asm("cmp	r0, #0 ");
+	asm("mvnne	r0, #0 ");
+	asm("b		__aeabi_idiv0 ");
+	asm("1: ");
+	asm("cmp	r0, r1 ");
+	asm("movlo	r1, r0 ");
+	asm("movlo	r0, #0 ");
+	__JUMP(lo,lr);
+	asm("clz	r3, r1 ");
+	asm("clz	r12, r0 ");
+	asm("sub	r3, r3, r12 ");				// the divisor shift that aligns its top bit with the dividend
+	asm("mov	r1, r1, lsl r3 ");
+	asm("mov	r12, #1 ");
+	asm("mov	r12, r12, lsl r3 ");		// the quotient bit for the shifted divisor
+	asm("mov	r2, #0 ");
+	asm("2: ");
+	asm("cmp	r0, r1 ");
+	asm("subhs	r0, r0, r1 ");
+	asm("orrhs	r2, r2, r12 ");
+	asm("mov	r1, r1, lsr #1 ");
+	asm("movs	r12, r12, lsr #1 ");
+	asm("bne	2b ");
+	asm("mov	r1, r0 ");
+	asm("mov	r0, r2 ");
+	__JUMP(,lr);
+	}
+
+EXPORT_C __NAKED__ void __aeabi_uidiv()
+	{
+	asm("b		__aeabi_uidivmod ");
+	}
+
+// Quotient in r0, remainder of the sign of the dividend in r1; division by zero gives the largest quotient of the
+// sign of the dividend
+EXPORT_C __NAKED__ void __aeabi_idivmod()
+	{
+	asm("cmp	r1, #0 ");
+	asm("bne	1f ");
+	asm("cmp	r0, #0 ");
+	asm("mvngt	r0, #0x80000000 ");
+	asm("movlt	r0, #0x80000000 ");
+	asm("b		__aeabi_idiv0 ");
+	asm("1: ");
+	asm("stmfd	sp!, {r4, r5, r6, lr} ");
+	asm("eor	r5, r0, r1 ");				// the sign of the quotient
+	asm("movs	r4, r0 ");					// the sign of the remainder
+	asm("rsbmi	r0, r0, #0 ");
+	asm("cmp	r1, #0 ");
+	asm("rsbmi	r1, r1, #0 ");
+	asm("bl		__aeabi_uidivmod ");
+	asm("cmp	r5, #0 ");
+	asm("rsblt	r0, r0, #0 ");
+	asm("cmp	r4, #0 ");
+	asm("rsblt	r1, r1, #0 ");
+	__POPRET("r4-r6,");
+	}
+
+EXPORT_C __NAKED__ void __aeabi_idiv()
+	{
+	asm("b		__aeabi_idivmod ");
+	}
+
+// Quotient in r0:r1, remainder in r2:r3; division by zero gives the largest quotient of the sign of the dividend
+EXPORT_C __NAKED__ void __aeabi_ldivmod()
+	{
+	asm("orrs	r12, r2, r3 ");
+	asm("bne	1f ");
+	asm("cmp	r1, #0 ");
+	asm("movlt	r0, #0 ");
+	asm("movlt	r1, #0x80000000 ");
+	asm("blt	__aeabi_ldiv0 ");
+	asm("orrs	r12, r0, r1 ");
+	asm("mvnne	r0, #0 ");
+	asm("mvnne	r1, #0x80000000 ");
+	asm("b		__aeabi_ldiv0 ");
+	asm("1: ");
+	asm("stmfd	sp!, {r4, lr} ");
+	asm("sub	sp, sp, #16 ");				// the remainder pointer argument and the remainder
+	asm("add	r12, sp, #8 ");
+	asm("str	r12, [sp] ");
+	asm("bl		__divmoddi4 ");
+	asm("ldr	r2, [sp, #8] ");
+	asm("ldr	r3, [sp, #12] ");
+	asm("add	sp, sp, #16 ");
+	__POPRET("r4,");
+	}
+
+// Quotient in r0:r1, remainder in r2:r3; division by zero gives the largest quotient
+EXPORT_C __NAKED__ void __aeabi_uldivmod()
+	{
+	asm("orrs	r12, r2, r3 ");
+	asm("bne	1f ");
+	asm("orrs	r12, r0, r1 ");
+	asm("mvnne	r0, #0 ");
+	asm("mvnne	r1, #0 ");
+	asm("b		__aeabi_ldiv0 ");
+	asm("1: ");
+	asm("stmfd	sp!, {r4, lr} ");
+	asm("sub	sp, sp, #16 ");				// the remainder pointer argument and the remainder
+	asm("add	r12, sp, #8 ");
+	asm("str	r12, [sp] ");
+	asm("bl		__udivmoddi4 ");
+	asm("ldr	r2, [sp, #8] ");
+	asm("ldr	r3, [sp, #12] ");
+	asm("add	sp, sp, #16 ");
+	__POPRET("r4,");
+	}
+
+}

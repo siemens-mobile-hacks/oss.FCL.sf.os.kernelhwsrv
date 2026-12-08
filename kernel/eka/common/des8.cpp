@@ -796,7 +796,7 @@ The function leaves, if creation of the descriptor fails.
 	}
 #endif	// __KERNEL_MODE__
 
-#if !defined(__DES8_MACHINE_CODED__)
+#if !defined(__DES8_MACHINE_CODED__) || defined(__GCCE__)
 
 EXPORT_C TPtrC8 TDesC8::Left(TInt aLength) const
 /**
@@ -896,7 +896,7 @@ The portion is identified by its starting position and by its length.
     return(TPtrC8(Ptr()+aPos,aLength));
 	}
 
-#endif  // !defined(__DES8_MACHINE_CODED__)
+#endif  // !defined(__DES8_MACHINE_CODED__) || defined(__GCCE__)
 
 #if !defined( __DES8_MACHINE_CODED__) | defined(__EABI_CTORS__)
 EXPORT_C TBufCBase8::TBufCBase8()

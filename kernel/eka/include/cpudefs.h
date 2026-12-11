@@ -246,8 +246,12 @@
 	#define __HEAP_MACHINE_CODED__
 	#define __REALS_MACHINE_CODED__
 	#define __COBJECT_MACHINE_CODED__
+#ifndef __GCCE__
+	// GCC gives naked functions no unwind information, so a leave from a RunL() or ServiceL() could not
+	// pass these assembler versions to reach its trap harness
 	#define __CACTIVESCHEDULER_MACHINE_CODED__
 	#define __CSERVER_MACHINE_CODED__
+#endif
 	#define __ARRAY_MACHINE_CODED__
 	#define __HUFFMAN_MACHINE_CODED__
 #if defined(__MARM_ARM4__) || defined(__MARM_ARMI__) || defined(__MARM_THUMB__) || defined(__MARM_ARMV4__) || defined(__MARM_ARMV5__)

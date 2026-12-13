@@ -382,7 +382,15 @@ void TDrive::MountFileSystem(TBool aForceMount, TUint32 aFsNameHash /*=0*/ )
 	else
 		{
 		iLastMountError = iReason;
-		iMountFailures++;
+		TBool retryNotReady = EFalse;
+		if (iReason == KErrNotReady && (Att() & KDriveAttRemovable))
+			{
+			TBuf8<8> section;
+			F32Properties::GetDriveSection(iDriveNumber, section);
+			F32Properties::GetBool(section, _L8("RetryMountNotReady"), retryNotReady);
+			}
+		if (!retryNotReady)
+			iMountFailures++;
 		__PRINT2(_L("TDrive::MountFileSystem 0x%x failed iReason=%d"),pM,iReason);
 		if(pM)
 			pM->Close();

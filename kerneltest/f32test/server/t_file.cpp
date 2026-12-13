@@ -1841,14 +1841,43 @@ static void TestMaxLengthFilenames()
 
 	test.Next(_L("Test max length filenames"));
 	TFileName bigName;
-	CreateLongName(bigName,gSeed,255);
+	const TInt limit = gDriveNum == RFs::GetSystemDrive() ? KMaxSystemDriveNameComponent : KMaxFileName;
+	const TInt rootLength = Min(limit, KMaxFileName - 3);
+	bigName.Fill('Z', rootLength + 2);
 	bigName[0]='\\';
+	test(!TheFs.IsValidName(bigName));
+	if (rootLength < KMaxFileName - 3)
+		{
+		TFileName fullName;
+		fullName.Append(gDriveToTest);
+		fullName.Append(':');
+		fullName.Append(bigName);
+		RFs::TNameValidParam param;
+		test(!TheFs.IsValidName(fullName, param));
+		test(param.ErrorCode() == RFs::TNameValidParam::ErrNameTooLong);
+		TText badChar;
+		test(!TheFs.IsValidName(fullName, badChar));
+		test(badChar == ' ');
+		fullName[0] = gDriveNum == EDriveZ ? 'C' : 'Z';
+		test(TheFs.IsValidName(fullName));
+		}
+	if (bigName.Length() + 4 <= KMaxFileName)
+		{
+		TFileName child = bigName;
+		child.Append(_L("\\x"));
+		test(!TheFs.IsValidName(child));
+		}
 	RFile f;
 	TInt r=f.Create(TheFs,bigName,EFileRead);
 	test_Value(r, r == KErrBadName);
-	bigName.SetLength(254);
+	bigName.SetLength(rootLength + 1);
+	test(TheFs.IsValidName(bigName));
 	r=f.Create(TheFs,bigName,EFileRead);
 	test_KErrNone(r);
+	bigName.Append('Z');
+	r=f.Rename(bigName);
+	test_Value(r, r == KErrBadName);
+	bigName.SetLength(rootLength + 1);
 	f.Close();
 
 	TInt count;
@@ -1856,7 +1885,7 @@ static void TestMaxLengthFilenames()
     // This loop may not reach the '\' character, or we will get a bad path.
     for (count=0;count<('Z'-'A');count++)
 		{
-		countedBigName[2]=(TText)('A'+count);
+		countedBigName[1]=(TText)('A'+count);
 		r=f.Create(TheFs,countedBigName,EFileRead);
 		if (r==KErrDirFull)
 			{
@@ -1871,7 +1900,7 @@ static void TestMaxLengthFilenames()
 		}
 	while(count--)
 		{
-		countedBigName[2]=(TText)('A'+count);
+		countedBigName[1]=(TText)('A'+count);
 		r=TheFs.Delete(countedBigName);
 		test_KErrNone(r);
 		}
@@ -1880,11 +1909,12 @@ static void TestMaxLengthFilenames()
 	test_KErrNone(r);
 
 	TFileName subDirFileName=_L("\\F32-TST\\TFILE");
-	bigName.SetLength(241);
-	subDirFileName.Append(bigName);
+	const TInt nestedLength = Min(limit, KMaxFileName - 3 - subDirFileName.Length());
+	subDirFileName.Append('\\');
+	subDirFileName.AppendFill('A', nestedLength + 1);
 	r=f.Create(TheFs,subDirFileName,EFileRead);
 	test_Value(r, r == KErrBadName);
-	subDirFileName.SetLength(254);
+	subDirFileName.SetLength(subDirFileName.Length() - 1);
 	r=f.Create(TheFs,subDirFileName,EFileRead);
 	test_KErrNone(r);
 	f.Close();

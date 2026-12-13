@@ -587,9 +587,13 @@ TInt TFsIsValidName::DoRequestL(CFsRequest* aRequest)
 			TText badChar=' ';
 			TPckg<TText> pText(badChar);
 				
-			TInt r=ParseSubstPtr0(aRequest,parse);
-			if (r==KErrBadName)	//	Name is > 256 characters or an illegal character 
-				{				//	was encountered before path was completely parsed
+			if (r == KErrBadName)
+				{
+				if (IsSystemDriveNameTooLong(parse))
+					{
+					aRequest->WriteL(KMsgPtr2,pText);
+					return KErrBadName;
+					}
 				TFileName name;
 				aRequest->ReadL(KMsgPtr0,name);
 				TNameChecker checkName(name);
@@ -653,8 +657,15 @@ TInt TFsIsValidName::DoRequestL(CFsRequest* aRequest)
 		if(KErrNone == r)
 			{
 			r=ParseSubstPtr0(aRequest,parse,param.iUseSessionPath);
-			if (KErrBadName  == r) 	//	An illegal character 
-				{					//	was encountered before path was completely parsed
+			if (r == KErrBadName)
+				{
+				if (IsSystemDriveNameTooLong(parse))
+					{
+					param.iError = RFs::TNameValidParam::ErrNameTooLong;
+					param.iInvalidCharPos = 0;
+					aRequest->WriteL(KMsgPtr3,paramPckg);
+					return KErrBadName;
+					}
 				TNameChecker checkName(fileName);
 				if(checkName.IsIllegalChar(badChar))
 					{

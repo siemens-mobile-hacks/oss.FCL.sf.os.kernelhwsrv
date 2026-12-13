@@ -2129,7 +2129,7 @@ public:
 			ErrNone,            ///< no error.
  			ErrBadCharacter,    ///< aName contains a bad character; and its position is in iInvalidCharPos.
  			ErrBadName,         ///< aName isn't a valid file or directory name.
- 			ErrNameTooLong      ///< aName length or aName + session path length (see iUseSessionPath) is longer than 256 characters.
+			ErrNameTooLong      ///< The full path or a system drive name component exceeds its length limit.
  			};
 		
 		inline TError ErrorCode() const;

@@ -390,7 +390,7 @@ TInt ParseSubst(const TInt aP, CFsRequest* aRequest,TParse& aParse, TBool aUseSe
 			return(r);
 		aRequest->SetDrive(&aRequest->Drive()->SubstedDrive());
 		}
-	return(KErrNone);
+	return IsSystemDriveNameTooLong(aParse) ? KErrBadName : KErrNone;
 	}
 
 
@@ -547,7 +547,7 @@ TInt ParsePathPtr0(CFsRequest* aRequest,TParse& aParse)
 	if ((r=RFs::CharToDrive(aParse.Drive()[0],drive))!=KErrNone)
 		return(r);
 	aRequest->SetDrive(&TheDrives[drive]);
-	return(KErrNone);
+	return IsSystemDriveNameTooLong(aParse) ? KErrBadName : KErrNone;
 	}
 
 

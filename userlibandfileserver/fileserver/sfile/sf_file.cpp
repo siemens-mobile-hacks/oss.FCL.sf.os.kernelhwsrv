@@ -1945,6 +1945,8 @@ TInt TFsFileRename::Initialise(CFsRequest* aRequest)
 	TDriveUnit newDrive(aRequest->Dest().Drive());
 	if (newDrive!=currentDrive)
 		return(KErrBadName);
+	if (IsSystemDriveNameTooLong(aRequest->Dest()))
+		return KErrBadName;
 	if (IsIllegalFullName(aRequest->Dest().FullName().Mid(2)))
 		return(KErrBadName);
 	r=PathCheck(aRequest->Message(),aRequest->Dest().FullName().Mid(2),&KCapFsSysFileRename,&KCapFsPriFileRename,&KCapFsROFileRename, __PLATSEC_DIAGNOSTIC_STRING("File Rename"));

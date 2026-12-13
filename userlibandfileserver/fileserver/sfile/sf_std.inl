@@ -334,7 +334,31 @@ inline void CMountBody::SetFileSystem(CFileSystem* aFsys)
     iFSys = aFsys;
     }
 
+static inline TBool IsSystemDriveNameTooLong(const TParse& aParse)
+	{
+	const TDesC& path = aParse.FullName();
+	if (path.Length() <= KMaxSystemDriveNameComponent + 2)
+		return EFalse;
+	if (path[1] != KDriveDelimiter)
+		return EFalse;
 
+	TInt start = 2;
+	for (TInt i = start; i < path.Length(); ++i)
+		{
+		if (path[i] == KPathDelimiter)
+			start = i + 1;
+		else if (i - start >= KMaxSystemDriveNameComponent)
+			{
+			TInt drive;
+			if (RFs::CharToDrive(path[0], drive) != KErrNone)
+				return EFalse;
+			if (TheDrives[drive].IsSubsted())
+				drive = TheDrives[drive].SubstedDrive().DriveNumber();
+			return drive == RFs::GetSystemDrive();
+			}
+		}
+	return EFalse;
+	}
 
 #endif //SF_STD_INL
 

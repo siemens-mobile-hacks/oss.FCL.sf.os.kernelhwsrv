@@ -402,6 +402,12 @@ Defines the maximum length of a filename.
 */
 const TInt KMaxFileName=0x100;
 
+#ifdef F32_MAX_SYSTEM_NAME
+const TInt KMaxSystemDriveNameComponent = F32_MAX_SYSTEM_NAME;
+#else
+const TInt KMaxSystemDriveNameComponent = KMaxFileName;
+#endif
+
 
 
 

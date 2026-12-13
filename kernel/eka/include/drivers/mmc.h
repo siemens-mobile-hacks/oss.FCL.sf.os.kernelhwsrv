@@ -1370,6 +1370,7 @@ const TUint32 KMMCStackStateCardRemoved=    KBit10;
 const TUint32 KMMCStackStateSleepinProgress=KBit11;
 const TUint32 KMMCStackStateSleep=    		KBit12;
 const TUint32 KMMCStackStateYielding=		KBit13;
+const TUint32 KMMCStackStateRecheckingCard = KBit14;
 
 // Session Blocking bits definition
 
@@ -3960,6 +3961,9 @@ public:
 		The card in slot 2 is internal, i.e. not removable
 		*/
 		ESlot2Internal			 = 0x1000,
+
+		/** The slot has no independent insertion signal. Retry identification on the next access. */
+		EProbeOnAccess = 0x2000,
 		};
 
 public:

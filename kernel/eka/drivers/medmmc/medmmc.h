@@ -110,6 +110,7 @@ private:
 		EMReqWritePasswordData,
 		EMReqIdle,
 		EMReqEMMCPtnInfo,
+		EMReqVerifyMedia,
 		};
 	enum TMediaReqType {EMReqTypeNormalRd,EMReqTypeNormalWr,EMReqTypeUnlockPswd,EMReqTypeChangePswd};
 
@@ -136,6 +137,7 @@ public:
 
 private:
 	// MMC device specific stuff
+	TInt StartDataRequest();
 	TInt DoRead();
 	TInt DoWrite();
 	TInt DoFormat();
@@ -269,6 +271,9 @@ private:
 	TMMCMediaTypeEnum iMediaType;
 	TMMCEraseInfo iEraseInfo;
 	TBool iMbrMissing;
+	TBool iVerifyMedia;
+	TCID iMountedCid;
+	TBuf8<KDiskSectorSize> iMountedSector;
 	TInt iMediaId;
 
 	DMMCStack::TDemandPagingInfo iDemandPagingInfo;

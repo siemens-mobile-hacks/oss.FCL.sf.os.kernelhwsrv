@@ -235,6 +235,7 @@ DMmcMediaDriverFlash::DMmcMediaDriverFlash(TInt aMediaId)
 	iMedReq(EMReqIdle),
     iSessionEndCallBack(DMmcMediaDriverFlash::SessionEndCallBack, this),
 	iSessionEndDfc(DMmcMediaDriverFlash::SessionEndDfc, this, 1),
+	iVerifyMedia(EFalse),
 	iMediaId(iPrimaryMedia->iNextMediaId),
     iDataTransferCallBack(DMmcMediaDriverFlash::DataTransferCallBack, this),
 	iDataTransferCallBackDfc(DMmcMediaDriverFlash::DataTransferCallBackDfc, this, 1)
@@ -518,6 +519,22 @@ OstTraceFunctionEntry1( DMMCMEDIADRIVERFLASH_ALLOCATESESSION_ENTRY, this );
 	}
 
 // ---- media access ----
+
+TInt DMmcMediaDriverFlash::StartDataRequest()
+	{
+	switch (iCurrentReq->Id())
+		{
+		case DLocalDrive::ERead:
+			return DoRead();
+		case DLocalDrive::EWrite:
+			return DoWrite();
+		case DLocalDrive::EDeleteNotify:
+		case DLocalDrive::EFormat:
+			return DoFormat();
+		default:
+			return KErrNotSupported;
+		}
+	}
 
 TInt DMmcMediaDriverFlash::DoRead()
 //
@@ -2129,10 +2146,34 @@ void DMmcMediaDriverFlash::DoSessionEndDfc()
 				}
 				break;
 
+			case EMReqVerifyMedia:
+				if (r != KErrNone)
+					break;
+				if (!(iMountedCid == iCard->CID()) || iMountedSector != TPtrC8(iMinorBuf, KDiskSectorSize))
+					{
+					iSocket->iMediaChange->DoorOpenService();
+					r = KErrNotReady;
+					break;
+					}
+				iVerifyMedia = EFalse;
+				iMedReq = EMReqIdle;
+				r = StartDataRequest();
+				complete = (r != KErrNone);
+				if (r == KErrCompletion)
+					r = KErrNone;
+				break;
+
 			case EMReqPtnInfo:
 				if (r == KErrNone)
-					r = DecodePartitionInfo();		// set up iPartitionInfo
-
+					{
+					if (iSocket->MachineInfo().iFlags & TMMCMachineInfo::EProbeOnAccess)
+						{
+						iMountedCid = iCard->CID();
+						iMountedSector.Copy(iMinorBuf, KDiskSectorSize);
+						iVerifyMedia = EFalse;
+						}
+					r = DecodePartitionInfo();
+					}
 				PartitionInfoComplete(r == KErrNone?KErrNone:KErrNotReady);
 				break;
 				
@@ -3465,13 +3506,10 @@ void DMmcMediaDriverFlash::NotifyPowerDown()
 
 	EndInCritical();
 
-	if (iMedReq == EMReqRead || iMedReq == EMReqWrite)
-        {
-        // Powerdown during a read or write operation,
-	    // invalidate Cache to ensure Cache consistency 
-	    InvalidateCache();
-        }
-	
+	iVerifyMedia = iMountedSector.Length() != 0;
+	if (iVerifyMedia || iMedReq == EMReqRead || iMedReq == EMReqWrite)
+		InvalidateCache();
+
 	// need to cancel the session as the stack doesn't take too kindly to having the same session engaged more than once.
 	if (iSession)
 		iStack->CancelSession(iSession);
@@ -3493,13 +3531,10 @@ void DMmcMediaDriverFlash::NotifyEmergencyPowerDown()
 		r=KErrAbort;
 	EndInCritical();
 
-	if (iMedReq == EMReqRead || iMedReq == EMReqWrite)
-        {
-        // Powerdown during a read or write operation,
-        // invalidate Cache to ensure Cache consistency
-        InvalidateCache();
-        }
-	
+	iVerifyMedia = iMountedSector.Length() != 0;
+	if (iVerifyMedia || iMedReq == EMReqRead || iMedReq == EMReqWrite)
+		InvalidateCache();
+
 	// need to cancel the session as the stack doesn't take too kindly to having the same session engaged more than once.
 	if (iSession)
 		iStack->CancelSession(iSession);
@@ -3583,29 +3618,27 @@ TInt DMmcMediaDriverFlash::Request(TLocDrvRequest& aRequest)
 				break;
 
 			case DLocalDrive::ERead:
-				r=DoRead();
-				break;
 			case DLocalDrive::EWrite:
-				if (readOnly)
-				    {
-					OstTraceFunctionExitExt( DMMCMEDIADRIVERFLASH_REQUEST_EXIT3, this, KErrNotSupported );
-					return KErrNotSupported;
-				    }
-				r=DoWrite();
-				break;
 			case DLocalDrive::EDeleteNotify:
-			  if(iCard->ExtendedCSD().ExtendedCSDRev() <5)
-			      {
-			      r=KErrNotSupported;
-			      break;
-			      }
 			case DLocalDrive::EFormat:
-				if (readOnly)
-				    {
-					OstTraceFunctionExitExt( DMMCMEDIADRIVERFLASH_REQUEST_EXIT4, this, KErrNotSupported );
-					return KErrNotSupported;
-				    }
-				r=DoFormat();
+				if ((readOnly && id != DLocalDrive::ERead) ||
+					(id == DLocalDrive::EDeleteNotify && iCard->ExtendedCSD().ExtendedCSDRev() < 5))
+					{
+					r = KErrNotSupported;
+					break;
+					}
+				if (iVerifyMedia)
+					{
+					if (iCard->IsLocked())
+						{
+						r = KErrLocked;
+						break;
+						}
+					iSession->SetupCIMReadBlock(0, iMinorBuf);
+					r = EngageAndSetReadRequest(EMReqVerifyMedia);
+					break;
+					}
+				r = StartDataRequest();
 				break;
 
 #if defined __TEST_PAGING_MEDIA_DRIVER__

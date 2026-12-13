@@ -1832,6 +1832,7 @@ TInt DChannelComm::SetConfig(TCommConfigV01& c)
 		iHoldSignals=HoldSignals(c.iHandshake);
 		iFlowControlSignals=FlowControlSignals(c.iHandshake);
 		iAutoSignals=AutoSignals(c.iHandshake);
+		CheckOutputHeld();
 		}
 	if (iConfig.iHandshake&KConfigObeyXoff)
 		{

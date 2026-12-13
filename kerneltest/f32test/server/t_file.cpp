@@ -1911,13 +1911,17 @@ static void TestMaxLengthFilenames()
 	TFileName subDirFileName=_L("\\F32-TST\\TFILE");
 	const TInt nestedLength = Min(limit, KMaxFileName - 3 - subDirFileName.Length());
 	subDirFileName.Append('\\');
-	subDirFileName.AppendFill('A', nestedLength + 1);
+	subDirFileName.AppendFill(0x4E00, nestedLength + 1);
 	r=f.Create(TheFs,subDirFileName,EFileRead);
 	test_Value(r, r == KErrBadName);
 	subDirFileName.SetLength(subDirFileName.Length() - 1);
 	r=f.Create(TheFs,subDirFileName,EFileRead);
 	test_KErrNone(r);
 	f.Close();
+	TEntry entry;
+	r=TheFs.Entry(subDirFileName,entry);
+	test_KErrNone(r);
+	test(entry.iName == subDirFileName.Right(nestedLength));
 	r=TheFs.Delete(subDirFileName);
 	test_KErrNone(r);
 	}

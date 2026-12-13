@@ -211,8 +211,12 @@ TInt TDriveInterface::WriteNonCritical(TInt64 aPos, TInt aLength, const TAny* aS
 
     for(;;)
     {
-        iMount->OpenMountForWrite(); //-- make a callback to CFatMountCB to perform some actions on 1st write.
+        nRes = iMount->OpenMountForWrite();
+        if (nRes != KErrNone)
+            return nRes;
         nRes = iProxyDrive.Write(aPos, aLength, aSrc, aMessage, anOffset, aFlag);
+        if (nRes == KErrNotReady)
+            return nRes;
         if (nRes==KErrNone)
             break;
 
@@ -299,8 +303,12 @@ TInt TDriveInterface::WriteCritical(TInt64 aPos, const TDesC8& aSrc)
 	    {
             for(TInt i=0; i<KMaxCriticalRetries; i++)
             {
-                iMount->OpenMountForWrite();  //-- make a callback to CFatMountCB to perform some actions on 1st write.
+                nRes = iMount->OpenMountForWrite();
+                if (nRes != KErrNone)
+                    return nRes;
                 nRes=iProxyDrive.Write(aPos,aSrc);
+                if (nRes == KErrNotReady)
+                    return nRes;
 			    if (nRes==KErrNone)
                     return nRes;
 		    }

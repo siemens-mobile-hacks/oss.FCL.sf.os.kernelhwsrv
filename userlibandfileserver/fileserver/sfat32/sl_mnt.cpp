@@ -437,6 +437,9 @@ TBool CFatMountCB::ConsistentState() const
 */
 TInt CFatMountCB::OpenMountForWrite()
     {
+    if (Drive().IsChanged() && !CheckVolumeTheSame())
+        return KErrNotReady;
+
     if(State() == EInit_W)
         return KErrNone; //-- nothing to do, the mount is already opened for write
 

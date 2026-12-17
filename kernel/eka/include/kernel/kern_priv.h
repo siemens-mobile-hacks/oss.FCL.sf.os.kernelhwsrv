@@ -2212,8 +2212,8 @@ public:
 	TBool iInTick;
 	static DMutex* Mutex;
 public:
-	TInt iRounding;					// rounding applied to current ms timer in us
-	TInt iPrevRounding;				// rounding applied to last ms timer in us
+	TInt iRounding;					// current timer error in scaled microseconds (scale 1 for integer periods)
+	TInt iPrevRounding;				// last timer error in the same units
 	TUint32 iLastMs;				// ms count at last expiry
 	TInt iMsTickPeriod;				// in microseconds
 	TDfc iTickDfc;

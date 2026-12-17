@@ -18,6 +18,7 @@
 
 #include <kernel/kern_priv.h>
 #include "execs.h"
+#include "../nkern/tickperiod.h"
 
 _LIT(KTimerThreadName,"TimerThread");
 _LIT(KLitTimerMutex,"TimerMutex");
@@ -230,8 +231,8 @@ void TTickQ::Update()
 	iLastMs=iMsTimer.iTriggerTime;
 	iLastTicks+=iLastDelta;
 	iRtc+=iLastDelta;
-	__SPIN_UNLOCK_IRQRESTORE(TheTimerQ.iTimerSpinLock,irq);
 	iPrevRounding=iRounding;
+	__SPIN_UNLOCK_IRQRESTORE(TheTimerQ.iTimerSpinLock,irq);
 	}
 
 void TTickQ::StartTimer()
@@ -243,10 +244,14 @@ void TTickQ::StartTimer()
 		delta=KMaxSkippedTicks;
 	TInt delta_us=delta*iTickPeriod;	// number of microseconds to next timer expiry
 	__KTRACE_OPT(KTIMING,Kern::Printf("Tick:delta_us=%d, prdg=%d",delta_us,iPrevRounding));
+#ifdef NK_TICK_NUMERATOR_US
+	TInt delta_ms=tick_ratio::nearest(delta_us,iPrevRounding,iRounding);
+#else
 	delta_us-=iPrevRounding;			// subtract rounding error on last completed ms timer
 	TInt msp=iMsTickPeriod;
 	TInt delta_ms=(delta_us+(msp>>1))/msp;	// round to milliseconds
 	iRounding=msp*delta_ms-delta_us;	// save rounding error on this timer
+#endif
 	iLastDelta=delta;					// save number of ticks
 	__CHECK_LAST_DELTA;
 	__ASSERT_DEBUG(!iTickDfc.Queued(), *(TInt*)0xdfc00bad=0);
@@ -293,6 +298,12 @@ void TTickQ::Synchronise()
 	{
 	TInt ms_delta=(TInt)(NTickCount()-iLastMs-1);
 	__ASSERT_ALWAYS(ms_delta<KMsDeltaLimit,K::Fault(K::ESynchroniseMsDeltaTooBig));
+#ifdef NK_TICK_NUMERATOR_US
+	TInt us_delta=tick_ratio::elapsed_us(ms_delta,iPrevRounding);
+	TInt tick_delta=Min(us_delta/iTickPeriod,iLastDelta);
+	TInt rounding;
+	ms_delta=tick_ratio::nearest(tick_delta*iTickPeriod,iPrevRounding,rounding);
+#else
 	TInt msp=iMsTickPeriod;
 	TInt us_delta=ms_delta*msp+iPrevRounding;
 	TInt tick_delta=us_delta/iTickPeriod;
@@ -301,11 +312,15 @@ void TTickQ::Synchronise()
 	us_delta=tick_delta*iTickPeriod-iPrevRounding;
 	ms_delta=(us_delta+(msp>>1))/msp;
 	iPrevRounding=msp*ms_delta-us_delta;
+#endif
 	iLastDelta-=tick_delta;
 	TInt irq = __SPIN_LOCK_IRQSAVE(TheTimerQ.iTimerSpinLock);
 	iRtc+=tick_delta;
 	iLastTicks+=tick_delta;
 	iLastMs+=ms_delta;
+#ifdef NK_TICK_NUMERATOR_US
+	iPrevRounding=rounding;
+#endif
 	__SPIN_UNLOCK_IRQRESTORE(TheTimerQ.iTimerSpinLock,irq);
 	__CHECK_LAST_DELTA;
 	if (!IsEmpty())
@@ -325,20 +340,28 @@ Rounds up microseconds into the number of Kernel Ticks(1/64Hz).
 TInt MicroSecondsToTicks(TInt a, TBool aAdjust)
 	{
 	TUint32 p=K::TickQ->iTickPeriod;
+	TUint32 elapsed=0;
+	if (aAdjust)
+		{
+		TInt ticks=TInt(NTickCount()-K::TickQ->iLastMs-1);
+#ifdef NK_TICK_NUMERATOR_US
+		elapsed=tick_ratio::delay_offset_us(ticks);
+#else
+		elapsed=ticks*K::TickQ->iMsTickPeriod;
+#endif
+		}
 
 	if (a<0)
 		{
 		TUint32 b=(TUint32)(-a);
-		if (aAdjust)
-   			b+=((NTickCount()-K::TickQ->iLastMs-1)* K::TickQ->iMsTickPeriod + p - 1)/p;
+		b+=(elapsed+p-1)/p;
 		if (b>(TUint32)KMaxTInt) b=KMaxTInt;
 		return b;
 		}
 	if (a==0)
 		a=1;
 	TUint32 b=(TUint32)a;
-	if (aAdjust)
-		b += (TInt)(NTickCount()-K::TickQ->iLastMs-1)*K::TickQ->iMsTickPeriod;
+	b+=elapsed;
 	return (TInt)((b+p-1)/p);
 	}
 
@@ -1211,8 +1234,12 @@ TInt TTimer::AfterHighRes(TInt aInterval, NTimerFn aFunction, TRequestStatus& aS
 		return KErrInUse;
 	iState = (TUint8)EWaitHighRes;
 	SetType(EHighRes);
+#ifdef NK_TICK_NUMERATOR_US
+	TInt t=tick_ratio::round_up(aInterval);
+#else
 	TInt msp=NTickPeriod();
 	TInt t=(TInt)(((TUint)aInterval+msp-1)/msp);	// convert microseconds to milliseconds, rounding up
+#endif
 	new (&Ms()) NTimer(aFunction,this);
 	Ms().OneShot(t,ETrue);			// start millisecond timer, complete in DFC
 	return KErrNone;
@@ -1228,12 +1255,17 @@ TInt TTimer::AgainHighRes(TInt aInterval, NTimerFn aFunction, TRequestStatus& aS
 	if (iRequest->SetStatus(&aStatus) != KErrNone)
 		return KErrInUse;
 	iState = (TUint8)EWaitHighRes;
+#ifdef NK_TICK_NUMERATOR_US
+	TInt t=aInterval>=0 ? tick_ratio::round_up(aInterval) :
+		(TInt)(TInt64(aInterval)*NK_TICK_DENOMINATOR/NK_TICK_NUMERATOR_US);
+#else
 	TInt msp=NTickPeriod();
 	TInt t;
 	if (aInterval>=0)
 		t = (TInt)(((TUint)aInterval+msp-1)/msp);	// convert microseconds to milliseconds, rounding up
 	else
 		t = aInterval/msp;		// convert microseconds to milliseconds, rounding up
+#endif
 	TInt r = Ms().Again(t);		// start millisecond timer, complete in DFC
 	if (r != KErrNone)
 		{
@@ -1503,11 +1535,18 @@ EXPORT_C TUint32 Kern::TickCount()
 	TTickQ& q=*K::TickQ;
 	TInt irq = __SPIN_LOCK_IRQSAVE(TheTimerQ.iTimerSpinLock);
 	TUint32 last_ticks=q.iLastTicks;
+#ifdef NK_TICK_NUMERATOR_US
+	TInt rounding=q.iPrevRounding;
+#endif
 	TUint32 lastms=q.iLastMs;
 	TUint32 ms=NTickCount();
 	TUint32 p=(TUint32)q.iTickPeriod;
 	__SPIN_UNLOCK_IRQRESTORE(TheTimerQ.iTimerSpinLock,irq);
+#ifdef NK_TICK_NUMERATOR_US
+	return last_ticks+tick_ratio::system_ticks(TInt(ms-lastms-1),rounding,p);
+#else
 	return last_ticks+((ms-lastms-1)*q.iMsTickPeriod)/p;
+#endif
 	}
 
 TInt K::SecondsFrom2000(const TTimeK& aTime, TInt& aSeconds)
@@ -1561,10 +1600,17 @@ EXPORT_C TTimeK Kern::SystemTime()
 	TTickQ& q=*K::TickQ;
 	TInt irq = __SPIN_LOCK_IRQSAVE(TheTimerQ.iTimerSpinLock);
 	Int64 rtc = q.iRtc;
+#ifdef NK_TICK_NUMERATOR_US
+	TInt rounding=q.iPrevRounding;
+#endif
 	TUint32 lastms=q.iLastMs;
 	TUint32 ms=NTickCount();
 	__SPIN_UNLOCK_IRQRESTORE(TheTimerQ.iTimerSpinLock,irq);
+#ifdef NK_TICK_NUMERATOR_US
+	return rtc*q.iNominalTickPeriod+tick_ratio::elapsed_us(TInt(ms-lastms-1),rounding);
+#else
 	return rtc*q.iNominalTickPeriod+TInt(ms-lastms-1)*q.iMsTickPeriod;
+#endif
 	}
 
 

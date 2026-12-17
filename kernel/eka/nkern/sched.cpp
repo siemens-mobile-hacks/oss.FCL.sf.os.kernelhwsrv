@@ -20,6 +20,7 @@
 #define __INCLUDE_NTHREADBASE_DEFINES__
 
 #include "nk_priv.h"
+#include "tickperiod.h"
 
 void ResumeDelayedThreads(TAny*)
 	{
@@ -106,9 +107,13 @@ void TScheduler::RotateReadyList(TInt p)
  */
 EXPORT_C TInt NKern::TimesliceTicks(TUint32 aMicroseconds)
 	{
+#ifdef NK_TICK_NUMERATOR_US
+	return tick_ratio::round_up(aMicroseconds);
+#else
 	TUint32 msp = TheTimerQ.iTickPeriod;
 	TUint32 ticks = (TUint32(aMicroseconds) + msp - 1) / msp;
 	return ticks;
+#endif
 	}
 
 

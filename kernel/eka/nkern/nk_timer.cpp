@@ -18,6 +18,7 @@
 //
 
 #include "nk_priv.h"
+#include "tickperiod.h"
 
 const TInt KTimerQDfcPriority=6;
 
@@ -590,10 +591,14 @@ EXPORT_C TInt NKern::TickPeriod()
 EXPORT_C TInt NKern::TimerTicks(TInt aMilliseconds)
 	{
 	__ASSERT_WITH_MESSAGE_DEBUG(aMilliseconds<=2147483,"aMilliseconds should be <=2147483","NKern::TimerTicks");
+#ifdef NK_TICK_NUMERATOR_US
+	return tick_ratio::round_up((TUint32)aMilliseconds*1000);
+#else
 	TUint32 msp=TheTimerQ.iTickPeriod;
 	if (msp==1000)	// will be true except on pathological hardware
 		return aMilliseconds;
 	TUint32 us=(TUint32)aMilliseconds*1000;
 	return (us+msp-1)/msp;
+#endif
 	}
 

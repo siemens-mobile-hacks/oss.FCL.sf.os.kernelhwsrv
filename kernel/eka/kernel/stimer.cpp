@@ -345,7 +345,7 @@ TInt MicroSecondsToTicks(TInt a, TBool aAdjust)
 		{
 		TInt ticks=TInt(NTickCount()-K::TickQ->iLastMs-1);
 #ifdef NK_TICK_NUMERATOR_US
-		elapsed=tick_ratio::delay_offset_us(ticks);
+		elapsed=tick_ratio::delay_offset_us(ticks,K::TickQ->iPrevRounding);
 #else
 		elapsed=ticks*K::TickQ->iMsTickPeriod;
 #endif

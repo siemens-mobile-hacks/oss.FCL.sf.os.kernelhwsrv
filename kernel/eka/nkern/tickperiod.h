@@ -22,10 +22,10 @@ namespace tick_ratio {
 		return TInt(elapsed / NK_TICK_DENOMINATOR);
 	}
 
-	inline TUint32 delay_offset_us(TInt ticks) {
-		if (ticks <= 0)
-			return 0;
-		TInt64 elapsed = TInt64(ticks) * NK_TICK_NUMERATOR_US;
+	// A relative delay must not end early: count the current frame as passed and add the half frame by which
+	// nearest() can advance the deadline.
+	inline TUint32 delay_offset_us(TInt ticks, TInt rounding) {
+		TInt64 elapsed = TInt64(ticks + 1) * NK_TICK_NUMERATOR_US + rounding + NK_TICK_NUMERATOR_US / 2;
 		return TUint32((elapsed + NK_TICK_DENOMINATOR - 1) / NK_TICK_DENOMINATOR);
 	}
 

@@ -548,6 +548,7 @@ public:
 	TInt iPtGroupSize;			// number of page tables mapped by a page table
 	TInt iPtGroupMask;			// number of page tables mapped by a page table - 1
 	TInt iPtGroupShift;			// log2(number of page tables mapped by a page table)
+	TInt iBootPageTables;		// table slots in permanently mapped bootstrap pages
 	TInt iMaxPageTables;		// maximum number of page tables (<65536)
 	TInt* iPtBlockCount;		// number of page table pages in each block
 	TInt* iPtGroupCount;		// number of page table pages in each group

@@ -424,9 +424,9 @@ TBool MmuBase::DoFreePageTable(TInt aId)
 	if (iPageTableAllocator)
 		{
 		iPageTableAllocator->Free(aId);
-		if (iPageTableAllocator->NotFree(id,iPtClusterSize))
+		if (id<iBootPageTables || iPageTableAllocator->NotFree(id,iPtClusterSize))
 			{
-			// some subpages still in use
+			// Bootstrap pages stay locked even when the last table is released.
 			return ETrue;
 			}
 		__KTRACE_OPT(KMMU,Kern::Printf("Freeing whole page, id=%d",id));
@@ -859,6 +859,8 @@ void MmuBase::Init2()
 		++iPtGroupCount[ptg];
 		}
 
+	iBootPageTables=i<<iPtClusterShift;
+
 	// look for mapped pages
 	TInt npdes=1<<(32-iChunkShift);
 	TInt npt=0;
@@ -921,12 +923,10 @@ void MmuBase::Init2()
 			}
 		}
 
-	TInt oddpt=npt & iPtClusterMask;
-	if (oddpt)
-		oddpt=iPtClusterSize-oddpt;
-	__KTRACE_OPT(KBOOT,Kern::Printf("Total page tables %d, left over subpages %d",npt,oddpt));
-	if (oddpt)
-		iPageTableAllocator->Free(npt,oddpt);
+	// The bootstrap can map spare page table pages after the active tables.
+	__KTRACE_OPT2(KBOOT,KMMU,Kern::Printf("Total page tables %d, spare slots %d",npt,iBootPageTables-npt));
+	if (iPageTableAllocator && npt<iBootPageTables)
+		iPageTableAllocator->Free(npt,iBootPageTables-npt);
 
 	DoInit2();
 

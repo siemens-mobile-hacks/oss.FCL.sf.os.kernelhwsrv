@@ -1483,8 +1483,6 @@ EXPORT_C void DMMCStack::PowerUpStack()
 		iMinorBufLen = KMinMinorBufSize;
 		}
 
-	if ((iSocket->MachineInfo().iFlags & TMMCMachineInfo::EProbeOnAccess) && iCardArray->CardsPresent())
-		iStackState |= KMMCStackStateRecheckingCard;
 	ReportPowerDown();							// ensure power will be switch on regardless
 
 	Scheduler( iInitialise );
@@ -1549,7 +1547,7 @@ EXPORT_C void DMMCStack::PowerDownStack()
 			}
 		}
 	if (cardRemoved)
-	    iStackState &= ~(KMMCStackStateCardRemoved | KMMCStackStateRecheckingCard);
+	    iStackState &= ~KMMCStackStateCardRemoved;
 
 
 	iSocket->iVcc->SetState(EPsuOff);
@@ -1951,13 +1949,7 @@ inline DMMCStack::TMMCStackSchedStateEnum DMMCStack::SchedCompletionPass()
 				// Restore the callers card pointer as some state machines 
 				// (e.g. ECIMLockUnlock, ECIMInitStackAfterUnlock) can change it
 				sessP->RestoreCard();
-				if (sessP->MMCExitCode() == KMMCErrResponseTimeOut &&
-					(iSocket->MachineInfo().iFlags & TMMCMachineInfo::EProbeOnAccess) &&
-					(sessP->iSessionID == ECIMReadBlock || sessP->iSessionID == ECIMReadMBlock ||
-					 sessP->iSessionID == ECIMWriteBlock || sessP->iSessionID == ECIMWriteMBlock))
-					{
-					iSocket->iMediaChange->DoorOpenService();
-					}
+
 
 				// call media driver completion routine or StackSessionCBST().
 				sessP->iCallBack.CallBack();
@@ -2893,8 +2885,6 @@ TInt DMMCStack::StackSessionCB()
 		return 0;
 		}
 	
-	TBool recheckingCard = iStackState & KMMCStackStateRecheckingCard;
-	iStackState &= ~KMMCStackStateRecheckingCard;
 	TMMCErr mmcError = iStackSession->MMCExitCode();
 	iStackState &= ~KMMCStackStateInitInProgress;
 
@@ -2916,7 +2906,7 @@ TInt DMMCStack::StackSessionCB()
 		{
 		if (! iCardArray->CardsPresent())
 			{
-			errCode = (iSocket->MachineInfo().iFlags & TMMCMachineInfo::EProbeOnAccess) ? KErrTimedOut : KErrNotReady;
+			errCode = KErrNotReady;
 			}
 		else
 			{
@@ -2993,11 +2983,7 @@ TInt DMMCStack::StackSessionCB()
 		// sessions to be removed from the stack immediately to prevent the stack from referencing a deleted object
 		__ASSERT_ALWAYS(iStackState & KMMCStackStateRunning, DMMCSocket::Panic(DMMCSocket::EMMCNotInDfcContext));
 		iStackState &= ~KMMCStackStateRunning;
-		if (iSocket->MachineInfo().iFlags & TMMCMachineInfo::EProbeOnAccess)
-			PowerDownStack();
 		iSocket->PowerUpSequenceComplete(errCode);
-		if (recheckingCard && errCode == KErrTimedOut)
-			iSocket->iMediaChange->DoorOpenService();
 		iStackState |= KMMCStackStateRunning;
 
 		}

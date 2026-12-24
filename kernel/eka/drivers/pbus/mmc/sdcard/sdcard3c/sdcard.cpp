@@ -970,6 +970,7 @@ EXPORT_C TMMCErr DSDStack::InitStackAfterUnlockSM()
 			EStSelectCard,
 			EStSetBusWidth,
 			EStSetBusWidth1,
+			EStBusWidthSet,
 			EStGetSDStatus,
 			EStGetSDStatus1,
 			EStDecodeSDStatus,
@@ -1022,6 +1023,13 @@ EXPORT_C TMMCErr DSDStack::InitStackAfterUnlockSM()
 		if((status & KMMCStatCardIsLocked) != 0)
 			SMF_GOTOS(EStDeselectCard)
 
+		// The card must stay at one data line if the controller has no more
+		TMMCMachineInfoV44 machineInfo;
+		TMMCMachineInfoV44Pckg machineInfoPckg(machineInfo);
+		MachineInfo(machineInfoPckg);
+		if (machineInfo.iVersion >= TMMCMachineInfoV4::EVersion4 && machineInfo.iMaxBusWidth == EBusWidth1)
+			SMF_GOTOS(EStGetSDStatus)
+
 		// set bus width with ACMD6
 		TUint32 arg = TUint32(CardArray().Card(iCxCardCount).RCA()) << 16;
 		s.FillCommandDesc(ECmdAppCmd, arg);
@@ -1031,13 +1039,14 @@ EXPORT_C TMMCErr DSDStack::InitStackAfterUnlockSM()
 		OstTrace0( TRACE_INTERNALS, DSDSTACK_INITSTACKAFTERUNLOCKSM5, "EStSetBusWidth1" );
 		CardArray().Card(iCxCardCount).SetBusWidth(4);
 		DSDSession::FillAppCommandDesc(Command(), ESDACmdSetBusWidth, KSDBusWidth4);
-		SMF_INVOKES(IssueCommandCheckResponseSMST,EStGetSDStatus)
+		SMF_INVOKES(IssueCommandCheckResponseSMST,EStBusWidthSet)
 
-	SMF_STATE(EStGetSDStatus)
-		OstTrace0( TRACE_INTERNALS, DSDSTACK_INITSTACKAFTERUNLOCKSM6, "EStGetSDStatus" );
+	SMF_STATE(EStBusWidthSet)
 		// Now we have sent ACMD6, ask the controller to set the bus width to 4
 		DoSetBusWidth(EBusWidth4);
 
+	SMF_STATE(EStGetSDStatus)
+		OstTrace0( TRACE_INTERNALS, DSDSTACK_INITSTACKAFTERUNLOCKSM6, "EStGetSDStatus" );
 		// get protected area size with ACMD13
 		TUint32 arg = TUint32(CardArray().Card(iCxCardCount).RCA()) << 16;
 		s.FillCommandDesc(ECmdAppCmd,arg);

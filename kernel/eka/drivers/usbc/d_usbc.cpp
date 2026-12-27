@@ -234,6 +234,8 @@ TInt DLddUsbcChannel::DoCreate(TInt /*aUnit*/, const TDesC8* /*aInfo*/, const TV
 		return KErrNotSupported;
 		}
 
+	iHasFeatureWord = aVer.iBuild >= KUsbcFeatureWordBuildVersion;
+
 	// set up the correct DFC queue
 	SetDfcQ(iController->DfcQ(0));							// sets the channel's dfc queue
 	#ifdef DFC_REALTIME_STATE
@@ -1842,6 +1844,11 @@ TInt DLddUsbcChannel::SetInterface(TInt aInterfaceNumber, TUsbcIfcInfo* aInfoBuf
 	    OstTraceDef1( OST_TRACE_CATEGORY_RND, TRACE_NORMAL, DLDDUSBCCHANNEL_SETINTERFACE_DUP1,
 	            "SetInterface Copy failed reason=%d", r );
 		PanicClientThread(r);
+		}
+
+	if (!iHasFeatureWord)
+		{
+		ifc_info_buf().iFeatureWord = 0;
 		}
 
 	TUsbcEndpointInfo* pEndpointData = ifc_info_buf().iEndpointData;

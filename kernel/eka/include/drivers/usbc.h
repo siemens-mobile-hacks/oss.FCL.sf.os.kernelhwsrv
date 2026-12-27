@@ -47,6 +47,10 @@ const TInt KUsbcMinorVersion = 1;
 */
 const TInt KUsbcBuildVersion = KE32BuildVersionNumber;
 
+/** The first build whose clients initialise TUsbcInterfaceInfo::iFeatureWord.
+*/
+const TInt KUsbcFeatureWordBuildVersion = 1918;
+
 /** Must correspond to the max enum of TRequest + 1;
 	currently this is ERequestOtgFeaturesNotify = 10.
 */
@@ -350,6 +354,7 @@ private:
 	TClientDataRequest<TUint> *iEndpointStatusChangeReq;
 	TClientDataRequest<TUint> *iOtgFeatureChangeReq;
 	TEndpointTransferInfo iTfrInfo;
+	TBool iHasFeatureWord;
 	};
 
 

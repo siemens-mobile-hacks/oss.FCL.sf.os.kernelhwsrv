@@ -6325,7 +6325,7 @@ EXPORT_C TInt UserHal::SwitchOff()
     {
 	if(!RProcess().HasCapability(ECapabilityPowerMgmt,__PLATSEC_DIAGNOSTIC_STRING("Checked by UserHal::SwitchOff")))
 		return KErrPermissionDenied;
-	TInt r = Power::EnableWakeupEvents(EPwStandby);
+	TInt r = Power::EnableWakeupEvents(EPwOff);
 	if(r!=KErrNone)
 		return r;
 	TRequestStatus s;

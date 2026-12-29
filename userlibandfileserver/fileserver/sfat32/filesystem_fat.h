@@ -37,10 +37,11 @@
 /**
     FAT filesystem name, which shall be provided to RFs::MountFileSystem() and is returned by RFs::FileSystemName() if 
     this file system is mounted on the drive. The literal is case-insensitive.
+    The programs of Symbian OS 9.1 compare the returned name with "Fat" by case.
     @see RFs::MountFileSystem()
     @see RFs::FileSystemName()
 */
-_LIT(KFileSystemName_FAT, "FAT");
+_LIT(KFileSystemName_FAT, "Fat");
 
 /**
     FAT file system subtypes, literal values. These values are returned by RFs::FileSystemSubType().

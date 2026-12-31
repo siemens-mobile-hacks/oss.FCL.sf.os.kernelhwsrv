@@ -36,13 +36,28 @@ CDirectoryCache::~CDirectoryCache()
 	
 void CDirectoryCache::ConstructL()
 	{
-	iTreeBuffer = HBufC8::NewL( iTreeSize );
-	iFilesBuffer = HBufC8::NewL( iFilesSize );
+	iTree = MapOrReadL( iTreeMediaOffset, iTreeSize, iTreeBuffer );
+	iFiles = MapOrReadL( iFilesMediaOffset, iFilesSize, iFilesBuffer );
+	}
 
-	TPtr8 ptr = iTreeBuffer->Des();
-	User::LeaveIfError( iLocalDrive.Read( iTreeMediaOffset, iTreeSize, ptr) );
-	TPtr8 ptr2 = iFilesBuffer->Des();
-	User::LeaveIfError( iLocalDrive.Read( iFilesMediaOffset, iFilesSize, ptr2) );
+const TUint8* CDirectoryCache::MapOrReadL( TUint aMediaOffset, TUint aSize, HBufC8*& aBuffer )
+//
+// Use the data in place if the media is mapped, else read it into a new buffer.
+//
+	{
+	TLocalDriveMapping mapping;
+	mapping.iPos = aMediaOffset;
+	mapping.iLength = aSize;
+	mapping.iAddress = NULL;
+	if( iLocalDrive.ControlIO( RMessagePtr2(), KLocalDriveControlMap, &mapping, NULL ) == KErrNone )
+		{
+		return mapping.iAddress;
+		}
+
+	aBuffer = HBufC8::NewL( aSize );
+	TPtr8 ptr = aBuffer->Des();
+	User::LeaveIfError( iLocalDrive.Read( aMediaOffset, aSize, ptr ) );
+	return aBuffer->Ptr();
 	}
 
 
@@ -301,12 +316,10 @@ TInt CDirectoryCache::DoBinaryFindFile(const TDesC& aName, TUint aAtt, const TRo
 
 			//Offsets for files are relative to the start of the
 			//file block
-			TInt bufferOffset = (offsets[middleIndex]<<2) - iFilesMediaOffset + 4;
+			TInt bufferOffset = (offsets[middleIndex]<<2) - iFilesMediaOffset;
 			bufferOffset += aDir->iFileBlockAddress;
 
-			TUint8* ptr = (TUint8*) &iFilesBuffer[0];
-
-			pCurrentEntry=(TRofsEntry*) &ptr[bufferOffset];
+			pCurrentEntry=(const TRofsEntry*) &iFiles[bufferOffset];
 
 			currName.Copy(((const TText*)&pCurrentEntry->iName[0]), pCurrentEntry->iNameLength);
 

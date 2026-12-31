@@ -431,6 +431,27 @@ public:
 	TInt iHandle;
 	};
 
+/**
+Media driver control request: get the address of a part of the drive that can be read in place.
+The parameter is a TLocalDriveMapping. A driver that has no such address returns an error.
+
+@internalTechnology
+*/
+const TInt KLocalDriveControlMap = 0x100;
+
+class TLocalDriveMapping
+/**
+Parameter of KLocalDriveControlMap
+
+@internalTechnology
+*/
+	{
+public:
+	TUint iPos;
+	TUint iLength;
+	const TUint8* iAddress;
+	};
+
 class TLocalDrivePasswordData
 /**
 Password store for password protected media

@@ -101,6 +101,7 @@ class CDirectoryCache : public CBase
 
 	private:
 		CDirectoryCache();
+		const TUint8* MapOrReadL( TUint aMediaOffset, TUint aSize, HBufC8*& aBuffer );
 		static inline TUint32 AlignUp( TUint32 aValue );
 		inline const TRofsDir* RootDirectory() const;
 		inline const TRofsDir* RofsDirFromMediaOffset( TUint aMediaOffset ) const;
@@ -128,6 +129,8 @@ class CDirectoryCache : public CBase
 		const TUint		iTreeSize;
 		const TUint		iFilesMediaOffset;
 		const TUint		iFilesSize;
+		const TUint8*	iTree;
+		const TUint8*	iFiles;
 		HBufC8*	iTreeBuffer;
 		HBufC8*	iFilesBuffer;
 	};

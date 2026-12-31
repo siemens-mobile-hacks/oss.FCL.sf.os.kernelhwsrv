@@ -29,17 +29,17 @@ inline TUint32 CDirectoryCache::AlignUp( TUint32 aValue )
 
 inline const TRofsDir* CDirectoryCache::RootDirectory() const
 	{
-	return reinterpret_cast<const TRofsDir*>( iTreeBuffer->Ptr() );
+	return reinterpret_cast<const TRofsDir*>( iTree );
 	}
 
 inline const TRofsDir* CDirectoryCache::RofsDirFromMediaOffset( TUint aMediaOffset ) const
 	{
-	return reinterpret_cast<const TRofsDir*>(aMediaOffset - iTreeMediaOffset + iTreeBuffer->Ptr() );
+	return reinterpret_cast<const TRofsDir*>(aMediaOffset - iTreeMediaOffset + iTree );
 	};
 
 inline const TRofsDir* CDirectoryCache::RofsDirFromSubDirEntry( const TRofsEntry* aEntry ) const
 	{
-	return reinterpret_cast<const TRofsDir*>(aEntry->iFileAddress - iTreeMediaOffset + iTreeBuffer->Ptr() );
+	return reinterpret_cast<const TRofsDir*>(aEntry->iFileAddress - iTreeMediaOffset + iTree );
 	};
 
 inline const TRofsEntry* CDirectoryCache::FirstSubDirEntryFromDir( const TRofsDir* aDir )
@@ -50,7 +50,7 @@ inline const TRofsEntry* CDirectoryCache::FirstSubDirEntryFromDir( const TRofsDi
 inline const TRofsEntry* CDirectoryCache::FirstFileEntryFromDir( const TRofsDir* aDir ) const
 	{
 	__ASSERT_DEBUG( aDir->iFileBlockAddress != NULL, CRofs::Panic( CRofs::EPanicNullFileBlock ));
-	return reinterpret_cast<const TRofsEntry*>(aDir->iFileBlockAddress - iFilesMediaOffset + iFilesBuffer->Ptr() );
+	return reinterpret_cast<const TRofsEntry*>(aDir->iFileBlockAddress - iFilesMediaOffset + iFiles );
 	}
 
 inline const TAny* CDirectoryCache::EndOfFileBlockPlusOne( const TRofsDir* aDir ) const

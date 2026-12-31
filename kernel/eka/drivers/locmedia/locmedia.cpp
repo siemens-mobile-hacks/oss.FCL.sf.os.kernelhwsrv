@@ -2135,7 +2135,8 @@ Passes the request through to the media driver.
 		// Media driver must already have been opened
 		// Assume no non-primary media exist on this device
 		// Just pass request straight through to media driver
-		r = aReq.CheckAndAdjustForPartition();
+		if (!(aReq.Flags() & TLocDrvRequest::EAdjusted))
+			r = aReq.CheckAndAdjustForPartition();
 		if (r == KErrNone)
 			r = iDriver->Request(aReq);		
 		}

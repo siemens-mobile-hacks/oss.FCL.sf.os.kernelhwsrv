@@ -115,9 +115,9 @@ const TInt KUsbcBufSzControl = 64;
 const TInt KUsbcBufSz_Ep0Rx = 1024;
 
 /** The Ep0 TX buffer area.
-	(Size sufficient to hold as much data as can be requested via GET_DESCRIPTOR)
+	(Holds the largest answer to GET_DESCRIPTOR: a configuration with all its interfaces)
 */
-const TInt KUsbcBufSz_Ep0Tx = 1024 * 64; 
+const TInt KUsbcBufSz_Ep0Tx = 1024 * 4;
 
 
 /** The USB version the stack is compliant with: 2.0 (BCD).
